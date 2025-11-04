@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patient Portal — Hospital System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --accent:linear-gradient(135deg,#4facfe 0%,#00f2fe 100%);
+    --muted:#6b7280;
+    --card-shadow:0 10px 30px rgba(17,24,39,0.08);
+    --glass-border:rgba(255,255,255,0.4);
+    --glass-blur:8px;
+  }
+  html,body{margin:0;height:100%;font-family:'Poppins',system-ui,Segoe UI;}
+  body{background:radial-gradient(circle at 10% 10%,#e8f6ff 0%,#f7fdff 40%,#f0f7ff 100%);padding:24px;color:#0f172a;}
+  .app{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:240px 1fr;gap:20px;}
+  .sidebar{
+    border-radius:16px;padding:18px;background:linear-gradient(180deg,rgba(255,255,255,0.65),rgba(255,255,255,0.55));
+    box-shadow:var(--card-shadow);backdrop-filter:blur(var(--glass-blur));
+    border:1px solid var(--glass-border);height:calc(100vh - 48px);
+    position:sticky;top:24px;display:flex;flex-direction:column;gap:12px;
+  }
+  .brand{display:flex;gap:12px;align-items:center;}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#6ee7b7,#4facfe);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;}
+  .nav{margin-top:16px;display:flex;flex-direction:column;gap:6px;}
+  .nav button{text-align:left;padding:10px;border-radius:10px;border:none;background:transparent;cursor:pointer;font-weight:600;color:#0f172a;}
+  .nav button.active{background:linear-gradient(90deg,rgba(79,70,229,0.12),rgba(99,102,241,0.08));}
+  .footerActions{margin-top:auto;display:flex;gap:8px;flex-direction:column;}
+  .smallBtn{font-size:0.9rem;padding:8px;border-radius:8px;border:none;cursor:pointer;}
+  .logoutBtn{background:#ef4444;color:#fff;}
+  .themeBtn{background:#fff;border:1px solid rgba(0,0,0,0.06);}
+  .main{
+    border-radius:16px;padding:18px;background:linear-gradient(180deg,rgba(255,255,255,0.7),rgba(255,255,255,0.6));
+    box-shadow:var(--card-shadow);border:1px solid var(--glass-border);backdrop-filter:blur(var(--glass-blur));
+  }
+  h2{margin:0 0 6px 0;}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px;}
+  .card{padding:14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.9),rgba(250,250,255,0.9));box-shadow:0 6px 20px rgba(15,23,42,0.05);}
+  .card h4{margin:0;font-size:0.9rem;color:var(--muted);} .card .num{font-size:1.4rem;font-weight:700;margin-top:6px;}
+  .panel{padding:14px;border-radius:12px;background:#fff;border:1px solid rgba(15,23,42,0.03);margin-bottom:14px;}
+  label{font-weight:600;font-size:0.85rem;color:var(--muted);}
+  input,select{width:100%;padding:8px;border-radius:8px;border:1px solid #e6eef8;margin:6px 0;}
+  .btnPrimary{background:linear-gradient(90deg,#4facfe,#00f2fe);color:#fff;border:none;padding:10px;border-radius:8px;cursor:pointer;font-weight:600;}
+  .muted{color:var(--muted);font-size:0.9rem;}
+  .bedGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .bedBox{padding:10px;border-radius:8px;text-align:center;border:1px solid rgba(0,0,0,0.04);}
+  .available{background:linear-gradient(180deg,#f0fdf4,#ecfdf5);}
+  .occupied{background:linear-gradient(180deg,#fff1f2,#fff7f7);}
+  .reserved{background:linear-gradient(180deg,#fef3c7,#fffbeb);}
+  .appointmentItem{padding:8px;border-bottom:1px solid #f1f5f9;}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">P+</div>
+      <div>
+        <h3>Patient Portal</h3>
+        <div style="font-size:0.9rem;color:var(--muted)">Hospital Access</div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="active" data-tab="dashboard">Dashboard</button>
+      <button data-tab="beds">Bed Availability</button>
+      <button data-tab="book">Book Appointment</button>
+      <button data-tab="myapps">My Appointments</button>
+    </div>
+    <div class="footerActions">
+      <button class="smallBtn themeBtn" id="toggleTheme">Toggle Light/Dark</button>
+      <button class="smallBtn logoutBtn" id="logout">Logout</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <h2 id="welcome">Welcome, Patient</h2>
+    <div class="cards">
+      <div class="card"><h4>Available Beds</h4><div class="num" id="statBeds">0</div></div>
+      <div class="card"><h4>My Appointments</h4><div class="num" id="statApps">0</div></div>
+    </div>
+
+    <section id="dashboardPage">
+      <div class="panel">
+        <h3>Overview</h3>
+        <p class="muted">You can check available beds, reserve a bed, and book an appointment with a doctor.</p>
+      </div>
+    </section>
+
+    <section id="bedsPage" style="display:none">
+      <div class="panel">
+        <h3>Bed Availability by Ward</h3>
+        <div id="wardSummary" style="margin-bottom:10px"></div>
+        <div style="text-align:right;margin-bottom:10px">
+          <button class="btnPrimary" id="reserveBed">Reserve Bed</button>
+        </div>
+        <div id="bedGrid" class="bedGrid"></div>
+      </div>
+    </section>
+
+    <section id="bookPage" style="display:none">
+      <div class="panel">
+        <h3>Book Appointment</h3>
+        <label>Department</label>
+        <select id="appDept">
+          <option value="">--Select--</option>
+          <option>General Medicine</option>
+          <option>Cardiology</option>
+          <option>Orthopedics</option>
+          <option>Pediatrics</option>
+          <option>ENT</option>
+        </select>
+        <label>Doctor</label>
+        <select id="appDoctor">
+          <option value="">--Select--</option>
+          <option>Dr. Smith</option>
+          <option>Dr. Patel</option>
+        </select>
+        <label>Date</label>
+        <input type="date" id="appDate">
+        <label>Time</label>
+        <input type="time" id="appTime">
+        <button class="btnPrimary" id="bookBtn">Book Appointment</button>
+      </div>
+    </section>
+
+    <section id="myappsPage" style="display:none">
+      <div class="panel">
+        <h3>My Appointments</h3>
+        <div id="myAppsList"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const STORE_KEY='hms_prototype_v2';
+let state=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+if(!state){alert('No hospital data. Please login first.');location.href='index.html';}
+
+const currentUser=JSON.parse(localStorage.getItem('currentUser')||'null');
+if(!currentUser || currentUser.role!=='patient'){alert('Access denied. Only patients can view this page.');location.href='index.html';}
+
+document.getElementById('welcome').textContent='Welcome, '+(currentUser.name||'Patient');
+
+/* Navigation */
+document.querySelectorAll('.nav button').forEach(btn=>{
+  btn.onclick=()=>{document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');showPage(btn.dataset.tab);}
+});
+function showPage(tab){
+  document.querySelectorAll('section').forEach(s=>s.style.display='none');
+  if(tab==='dashboard')document.getElementById('dashboardPage').style.display='block',updateStats();
+  if(tab==='beds')document.getElementById('bedsPage').style.display='block',renderBeds();
+  if(tab==='book')document.getElementById('bookPage').style.display='block';
+  if(tab==='myapps')document.getElementById('myappsPage').style.display='block',renderMyApps();
+}
+
+/* Stats */
+function updateStats(){
+  const bedsFlat=Object.values(state.beds).flat();
+  document.getElementById('statBeds').textContent=bedsFlat.filter(b=>b.status==='available').length;
+  const apps=(state.appointments||[]).filter(a=>a.patientName===currentUser.name);
+  document.getElementById('statApps').textContent=apps.length;
+}
+
+/* Beds */
+function renderBeds(){
+  const sumDiv=document.getElementById('wardSummary'); sumDiv.innerHTML='';
+  for(const [ward,beds] of Object.entries(state.beds)){
+    const avail=beds.filter(b=>b.status==='available').length;
+    sumDiv.innerHTML+=`<div>${ward.toUpperCase()}: ${avail}/${beds.length} available</div>`;
+  }
+  const grid=document.getElementById('bedGrid'); grid.innerHTML='';
+  Object.entries(state.beds).forEach(([ward,beds])=>{
+    beds.forEach(b=>{
+      const box=document.createElement('div'); box.className='bedBox '+b.status;
+      box.innerHTML=`<strong>${b.id}</strong><div class="muted">${ward}</div>`;
+      grid.appendChild(box);
+    });
+  });
+  updateStats();
+}
+
+/* Reserve random bed */
+document.getElementById('reserveBed').onclick=()=>{
+  for(const [ward,beds] of Object.entries(state.beds)){
+    const avail=beds.find(b=>b.status==='available');
+    if(avail){
+      avail.status='reserved';avail.patient=currentUser.name;
+      localStorage.setItem(STORE_KEY,JSON.stringify(state));
+      alert(`Bed reserved: ${avail.id} in ${ward.toUpperCase()}`);
+      renderBeds();return;
+    }
+  }
+  alert('No available beds.');
+}
+
+/* Book appointment */
+document.getElementById('bookBtn').onclick=()=>{
+  const dept=document.getElementById('appDept').value;
+  const doctor=document.getElementById('appDoctor').value;
+  const date=document.getElementById('appDate').value;
+  const time=document.getElementById('appTime').value;
+  if(!dept||!doctor||!date||!time){alert('Fill all fields');return;}
+  const token='APT'+String(state.appointments.length+1).padStart(4,'0');
+  const app={id:token,patientName:currentUser.name,dept,doctor,date,time,token,status:'Scheduled'};
+  state.appointments.push(app);
+  localStorage.setItem(STORE_KEY,JSON.stringify(state));
+  alert('Appointment booked!');
+  renderMyApps();updateStats();
+  document.getElementById('appDept').value='';
+  document.getElementById('appDoctor').value='';
+  document.getElementById('appDate').value='';
+  document.getElementById('appTime').value='';
+}
+
+/* My appointments */
+function renderMyApps(){
+  const list=document.getElementById('myAppsList'); list.innerHTML='';
+  const apps=(state.appointments||[]).filter(a=>a.patientName===currentUser.name);
+  if(apps.length===0){list.innerHTML='<div class="muted">No appointments yet</div>';return;}
+  apps.forEach(a=>{
+    const div=document.createElement('div');div.className='appointmentItem';
+    div.innerHTML=`<strong>${a.dept}</strong> with ${a.doctor}<div class="muted">${a.date} • ${a.time} • ${a.status}</div>`;
+    list.appendChild(div);
+  });
+}
+
+/* Theme + Logout */
+document.getElementById('toggleTheme').onclick=()=>{
+  document.body.classList.toggle('dark');
+  localStorage.setItem('hms_theme',document.body.classList.contains('dark')?'dark':'light');
+};
+document.getElementById('logout').onclick=()=>{
+  localStorage.removeItem('currentUser');
+  location.href='index.html';
+};
+
+/* Init */
+(function init(){
+  const t=localStorage.getItem('hms_theme')||'light';
+  if(t==='dark')document.body.classList.add('dark');
+  showPage('dashboard');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Doctor Panel — Hospital System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root{
+    --bg1:#e6f0ff;
+    --accent:linear-gradient(135deg,#4facfe 0%,#00f2fe 100%);
+    --glass:rgba(255,255,255,0.6);
+    --muted:#6b7280;
+    --card-shadow:0 10px 30px rgba(17,24,39,0.08);
+    --glass-border:rgba(255,255,255,0.4);
+    --glass-blur:8px;
+  }
+
+  html,body{margin:0;height:100%;font-family:'Poppins',system-ui,Segoe UI;}
+  body{background:radial-gradient(circle at 10% 10%,#e8f6ff 0%,#f7fdff 40%,#f0f7ff 100%);padding:24px;color:#0f172a;}
+  .app{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:240px 1fr;gap:20px;}
+
+  .sidebar{
+    border-radius:16px;padding:18px;
+    background:linear-gradient(180deg,rgba(255,255,255,0.65),rgba(255,255,255,0.55));
+    box-shadow:var(--card-shadow);
+    backdrop-filter:blur(var(--glass-blur));
+    border:1px solid var(--glass-border);
+    height:calc(100vh - 48px);
+    position:sticky;top:24px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .brand{display:flex;gap:12px;align-items:center;}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#60a5fa,#4facfe);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;}
+  .nav{margin-top:16px;display:flex;flex-direction:column;gap:6px;}
+  .nav button{text-align:left;padding:10px;border-radius:10px;border:none;background:transparent;cursor:pointer;font-weight:600;color:#0f172a;display:flex;gap:10px;align-items:center;font-size:0.95rem;}
+  .nav button.active{background:linear-gradient(90deg,rgba(79,70,229,0.12),rgba(99,102,241,0.08));box-shadow:inset 0 0 0 1px rgba(99,102,241,0.04);}
+  .footerActions{margin-top:auto;display:flex;gap:8px;flex-direction:column;}
+  .smallBtn{font-size:0.9rem;padding:8px;border-radius:8px;border:none;cursor:pointer;}
+  .logoutBtn{background:#ef4444;color:#fff;}
+  .themeBtn{background:#fff;border:1px solid rgba(0,0,0,0.06);}
+
+  .main{
+    border-radius:16px;padding:18px;
+    background:linear-gradient(180deg,rgba(255,255,255,0.7),rgba(255,255,255,0.6));
+    box-shadow:var(--card-shadow);
+    border:1px solid var(--glass-border);
+    backdrop-filter:blur(var(--glass-blur));
+  }
+
+  h2{margin:0 0 6px 0;}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+  .card{padding:14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.9),rgba(250,250,255,0.9));box-shadow:0 6px 20px rgba(15,23,42,0.05);}
+  .card h4{margin:0;font-size:0.9rem;color:var(--muted);} .card .num{font-size:1.4rem;font-weight:700;margin-top:6px;}
+  .panel{padding:14px;border-radius:12px;background:#fff;border:1px solid rgba(15,23,42,0.03);margin-bottom:14px;}
+  .patientItem{padding:10px;border-bottom:1px solid #f1f5f9;}
+  .btnPrimary{background:linear-gradient(90deg,#4facfe,#00f2fe);color:#fff;border:none;padding:6px 10px;border-radius:8px;cursor:pointer;font-weight:600;font-size:0.9rem;}
+  .btnSmall{background:#e2e8f0;border:none;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:0.85rem;}
+  .muted{color:var(--muted);font-size:0.9rem;}
+  canvas{width:100%;}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">Dr</div>
+      <div>
+        <h3>Doctor Panel</h3>
+        <div style="font-size:0.9rem;color:var(--muted)">Patient Overview</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="active" data-tab="dashboard">Dashboard</button>
+      <button data-tab="opd">OPD Patients</button>
+      <button data-tab="admitted">Admitted</button>
+      <button data-tab="appointments">Appointments</button>
+      <button data-tab="reports">Reports</button>
+    </div>
+
+    <div class="footerActions">
+      <button class="smallBtn themeBtn" id="toggleTheme">Toggle Light/Dark</button>
+      <button class="smallBtn logoutBtn" id="logout">Logout</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <h2 id="welcome">Welcome, Doctor</h2>
+    <div class="cards">
+      <div class="card"><h4>Assigned OPD</h4><div class="num" id="statOpd">0</div></div>
+      <div class="card"><h4>Admitted Patients</h4><div class="num" id="statAdm">0</div></div>
+      <div class="card"><h4>Appointments</h4><div class="num" id="statApp">0</div></div>
+    </div>
+
+    <section id="dashboardPage">
+      <div class="panel">
+        <h3>Quick Overview</h3>
+        <p class="muted">This dashboard shows your assigned patients, current admissions, and appointments. Use the sidebar to navigate.</p>
+      </div>
+    </section>
+
+    <section id="opdPage" style="display:none">
+      <div class="panel">
+        <h3>Assigned OPD Patients</h3>
+        <div id="opdList"></div>
+      </div>
+    </section>
+
+    <section id="admittedPage" style="display:none">
+      <div class="panel">
+        <h3>Admitted Patients</h3>
+        <div id="admList"></div>
+      </div>
+    </section>
+
+    <section id="appointmentsPage" style="display:none">
+      <div class="panel">
+        <h3>Your Appointments</h3>
+        <div id="appList"></div>
+      </div>
+    </section>
+
+    <section id="reportsPage" style="display:none">
+      <div class="panel">
+        <h3>Daily Patient Summary</h3>
+        <canvas id="reportChart" height="240"></canvas>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const STORE_KEY = 'hms_prototype_v2';
+let state;
+try{ state = JSON.parse(localStorage.getItem(STORE_KEY)); }catch{ state=null; }
+if(!state){ alert('No hospital data found. Please login from index.html first.'); location.href='index.html'; }
+
+const currentUser = JSON.parse(localStorage.getItem('currentUser')||'null');
+if(!currentUser || currentUser.role !== 'doctor'){ alert('Access denied. Only doctors can view this page.'); location.href='index.html'; }
+
+document.getElementById('welcome').textContent = 'Welcome, ' + (currentUser.name || 'Doctor');
+
+/* NAV */
+const navButtons = document.querySelectorAll('.nav button');
+navButtons.forEach(btn=>btn.onclick = ()=> {
+  navButtons.forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  showPage(btn.dataset.tab);
+});
+function showPage(tab){
+  document.querySelectorAll('section').forEach(s=>s.style.display='none');
+  if(tab==='dashboard') document.getElementById('dashboardPage').style.display='block';
+  if(tab==='opd') document.getElementById('opdPage').style.display='block', renderOPD();
+  if(tab==='admitted') document.getElementById('admittedPage').style.display='block', renderAdmitted();
+  if(tab==='appointments') document.getElementById('appointmentsPage').style.display='block', renderAppointments();
+  if(tab==='reports') document.getElementById('reportsPage').style.display='block', renderReports();
+}
+
+/* OPD */
+function renderOPD(){
+  const list=document.getElementById('opdList'); list.innerHTML='';
+  const items=(state.queue||[]).filter(q=>q.assignedDoctor===currentUser.name && q.status!=='completed');
+  document.getElementById('statOpd').textContent=items.length;
+  if(items.length===0){ list.innerHTML='<div class="muted">No assigned patients</div>'; return; }
+  items.forEach(p=>{
+    const div=document.createElement('div'); div.className='patientItem';
+    div.innerHTML=`<strong>${p.name}</strong> (${p.dept})<div class="muted">Token: ${p.token} • ${p.priority} • ${p.time}</div>`;
+    const actions=document.createElement('div');
+    const examine=document.createElement('button'); examine.className='btnSmall'; examine.textContent='Examined'; examine.onclick=()=>updateOPD(p.token,'in-progress');
+    const done=document.createElement('button'); done.className='btnPrimary'; done.textContent='Complete'; done.style.marginLeft='8px'; done.onclick=()=>updateOPD(p.token,'completed');
+    actions.appendChild(examine); actions.appendChild(done); div.appendChild(actions); list.appendChild(div);
+  });
+}
+function updateOPD(token,status){
+  const q=state.queue.find(x=>x.token===token); if(!q)return;
+  q.status=status; localStorage.setItem(STORE_KEY,JSON.stringify(state)); renderOPD();
+}
+
+/* Admitted */
+function renderAdmitted(){
+  const list=document.getElementById('admList'); list.innerHTML='';
+  const admitted=(state.admissions||[]).filter(a=>a.status==='admitted');
+  document.getElementById('statAdm').textContent=admitted.length;
+  if(admitted.length===0){ list.innerHTML='<div class="muted">No admitted patients</div>'; return; }
+  admitted.forEach(a=>{
+    const div=document.createElement('div'); div.className='patientItem';
+    div.innerHTML=`<strong>${a.name}</strong> — ${a.diagnosis}<div class="muted">${a.ward} • Bed ${a.bed} • ${a.status}</div>`;
+    const dis=document.createElement('button'); dis.className='btnSmall'; dis.textContent='Recommend Discharge'; dis.onclick=()=>{a.status='discharged';localStorage.setItem(STORE_KEY,JSON.stringify(state));renderAdmitted();};
+    div.appendChild(dis); list.appendChild(div);
+  });
+}
+
+/* Appointments */
+function renderAppointments(){
+  const list=document.getElementById('appList'); list.innerHTML='';
+  const apps=(state.appointments||[]).filter(a=>a.doctor===currentUser.name);
+  document.getElementById('statApp').textContent=apps.length;
+  if(apps.length===0){ list.innerHTML='<div class="muted">No appointments</div>'; return; }
+  apps.forEach(a=>{
+    const div=document.createElement('div'); div.className='patientItem';
+    div.innerHTML=`<strong>${a.patientName}</strong> (${a.dept})<div class="muted">${a.date} • ${a.time} • ${a.status||'Scheduled'}</div>`;
+    list.appendChild(div);
+  });
+}
+
+/* Reports */
+function renderReports(){
+  const ctx=document.getElementById('reportChart');
+  const dayCounts={};
+  (state.queue||[]).filter(q=>q.assignedDoctor===currentUser.name).forEach(q=>{
+    const d=new Date(q.time).toLocaleDateString();
+    dayCounts[d]=(dayCounts[d]||0)+1;
+  });
+  const labels=Object.keys(dayCounts);
+  const data=Object.values(dayCounts);
+  if(window.docChart) window.docChart.destroy();
+  window.docChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Patients seen',data,backgroundColor:'#4facfe'}]},options:{responsive:true}});
+}
+
+/* Theme + Logout */
+document.getElementById('toggleTheme').onclick=()=>{
+  document.body.classList.toggle('dark');
+  localStorage.setItem('hms_theme',document.body.classList.contains('dark')?'dark':'light');
+};
+document.getElementById('logout').onclick=()=>{
+  localStorage.removeItem('currentUser');
+  location.href='index.html';
+};
+
+/* Init */
+(function init(){
+  const t=localStorage.getItem('hms_theme')||'light';
+  if(t==='dark')document.body.classList.add('dark');
+  showPage('dashboard');
+})();
+</script>
+</body>
+</html>

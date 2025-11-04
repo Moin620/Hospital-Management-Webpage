@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Reception — Hospital Management (Reception)</title>
+
+<!-- Google font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  :root{
+    --bg1: #e6f0ff;
+    --accent: linear-gradient(135deg,#4facfe 0%,#00f2fe 100%);
+    --glass: rgba(255,255,255,0.6);
+    --muted: #6b7280;
+    --card-shadow: 0 10px 30px rgba(17,24,39,0.08);
+    --success: #10b981;
+    --danger: #ef4444;
+    --glass-border: rgba(255,255,255,0.4);
+    --glass-blur: 8px;
+  }
+
+  html,body{height:100%;margin:0;font-family:'Poppins',system-ui,Segoe UI,Roboto,Arial;}
+  body{
+    background: radial-gradient(circle at 10% 10%, #e8f6ff 0%, #f7fdff 40%, #f0f7ff 100%);
+    padding:24px;
+    color:#0f172a;
+  }
+
+  /* container */
+  .app{
+    max-width:1200px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns: 260px 1fr;
+    gap:20px;
+    align-items:start;
+  }
+
+  /* sidebar */
+  .sidebar{
+    border-radius:16px;
+    padding:18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0.55));
+    box-shadow: var(--card-shadow);
+    backdrop-filter: blur(var(--glass-blur));
+    border:1px solid var(--glass-border);
+    height:calc(100vh - 48px);
+    position:sticky;
+    top:24px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{
+    width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#6ee7b7,#60a5fa);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;
+    box-shadow:0 6px 18px rgba(99,102,241,0.12);
+  }
+  .brand h3{margin:0;font-size:1.05rem}
+
+  .roleCard{
+    margin-top:8px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.5);
+    border:1px solid rgba(255,255,255,0.4);font-size:0.95rem;
+  }
+
+  .nav{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .nav button{
+    text-align:left;padding:10px;border-radius:10px;border:none;background:transparent;cursor:pointer;font-weight:600;
+    color:#0f172a;display:flex;gap:10px;align-items:center;font-size:0.95rem;
+  }
+  .nav button.active{background:linear-gradient(90deg, rgba(79,70,229,0.12), rgba(99,102,241,0.08));box-shadow:inset 0 0 0 1px rgba(99,102,241,0.04)}
+  .nav button:hover{transform:translateX(4px);transition:transform .18s}
+
+  .footerActions{margin-top:auto;display:flex;gap:8px;flex-direction:column}
+  .smallBtn{font-size:0.9rem;padding:8px;border-radius:8px;border:none;cursor:pointer}
+  .logoutBtn{background:#ef4444;color:#fff}
+  .themeBtn{background:#fff;border:1px solid rgba(0,0,0,0.06)}
+
+  /* main */
+  .main{
+    border-radius:16px;padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.6));
+    box-shadow:var(--card-shadow);
+    border:1px solid var(--glass-border);
+    backdrop-filter: blur(var(--glass-blur));
+  }
+
+  .topRow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+  .searchBar{display:flex;gap:10px;align-items:center}
+  .searchBar input{padding:8px 12px;border-radius:10px;border:1px solid #e6eef8;width:320px}
+
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .card{padding:14px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,250,255,0.9));box-shadow:0 6px 20px rgba(15,23,42,0.05)}
+  .card h4{margin:0;font-size:0.9rem;color:var(--muted)} .card .num{font-size:1.45rem;font-weight:700;margin-top:6px}
+
+  /* sections */
+  .section{display:grid;grid-template-columns:1fr 400px;gap:14px}
+  .panel{padding:14px;border-radius:12px;background:#fff;border:1px solid rgba(15,23,42,0.03)}
+  .panel h3{margin:0 0 8px 0}
+
+  /* queue list */
+  .queueItem{display:flex;justify-content:space-between;padding:10px;border-radius:10px;background:linear-gradient(180deg,#fbfdff,#fff);margin-bottom:8px;align-items:center}
+  .queueInfo{font-size:0.95rem}
+  .status{padding:6px 10px;border-radius:999px;font-weight:700;font-size:0.82rem}
+  .status.waiting{background:#fff7ed;color:#92400e}
+  .status.in-progress{background:#ecfeff;color:#064e3b}
+  .status.completed{background:#eff6ff;color:#1e293b}
+
+  /* bed grid */
+  .bedGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .bedBox{padding:10px;border-radius:8px;text-align:center;cursor:pointer;border:1px solid rgba(0,0,0,0.04)}
+  .bedBox.available{background:linear-gradient(180deg,#f0fdf4,#ecfdf5);border-color:rgba(16,185,129,0.14)}
+  .bedBox.occupied{background:linear-gradient(180deg,#fff1f2,#fff7f7);border-color:rgba(239,68,68,0.12)}
+  .bedBox.reserved{background:linear-gradient(180deg,#fef3c7,#fffbeb);border-color:rgba(245,158,11,0.12)}
+
+  /* forms */
+  label{font-weight:600;font-size:0.85rem;color:var(--muted)}
+  input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef8;margin-top:6px;margin-bottom:10px}
+
+  .btnPrimary{background:linear-gradient(90deg,#4facfe,#00f2fe);color:#fff;border:none;padding:10px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+  .btnDanger{background:linear-gradient(90deg,#ff7a7a,#ff5252);color:#fff;border:none;padding:8px;border-radius:8px;cursor:pointer}
+
+  /* responsive */
+  @media (max-width:1000px){
+    .app{grid-template-columns:1fr; padding-bottom: 40px;}
+    .sidebar{position:relative;height:auto}
+    .section{grid-template-columns:1fr}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .card{padding:12px}
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">H+</div>
+        <div>
+          <h3>Hospital Hub</h3>
+          <div style="font-size:0.9rem;color:var(--muted)">Reception Console</div>
+        </div>
+      </div>
+
+      <div class="roleCard" id="userCard">
+        <!-- filled by JS -->
+        Logged in as: <strong id="userName">Reception</strong><br>
+        Role: <span id="userRole">reception</span>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="active" data-tab="dashboard">Dashboard</button>
+        <button data-tab="opd">OPD Queue</button>
+        <button data-tab="beds">Bed Management</button>
+        <button data-tab="admission">Admissions</button>
+        <button data-tab="appointments">Appointments</button>
+        <button data-tab="billing">Billing</button>
+        <button data-tab="reports">Reports</button>
+      </nav>
+
+      <div class="footerActions">
+        <button class="smallBtn themeBtn" id="toggleTheme">Toggle Light/Dark</button>
+        <button class="smallBtn logoutBtn" id="logout">Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main" id="mainArea">
+      <div class="topRow">
+        <div>
+          <h2 style="margin:0">Welcome, <span id="welcomeName">Reception</span></h2>
+          <div style="color:var(--muted);font-size:0.95rem" id="welcomeSub">Manage patients, beds and appointments</div>
+        </div>
+        <div class="searchBar">
+          <input id="globalSearch" placeholder="Search name / token / department">
+          <button class="btnPrimary" id="quickAddBtn">Quick OPD</button>
+        </div>
+      </div>
+
+      <!-- content pages -->
+      <section id="dashboardPage" class="page">
+        <div class="cards">
+          <div class="card"><h4>In Queue</h4><div class="num" id="statQueue">0</div></div>
+          <div class="card"><h4>Available Beds</h4><div class="num" id="statBedsAvailable">0</div></div>
+          <div class="card"><h4>Occupied Beds</h4><div class="num" id="statBedsOccupied">0</div></div>
+          <div class="card"><h4>Active Admissions</h4><div class="num" id="statAdmissions">0</div></div>
+        </div>
+
+        <div class="section">
+          <div class="panel">
+            <h3>Department Queue</h3>
+            <div id="deptQueue" style="margin-top:10px"></div>
+          </div>
+
+          <div class="panel">
+            <h3>Ward Occupancy</h3>
+            <div id="wardOccupancy" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPD -->
+      <section id="opdPage" class="page" style="display:none;margin-top:12px">
+        <div class="section">
+          <div class="panel">
+            <h3>Register New OPD Patient</h3>
+            <form id="opdForm">
+              <label>Patient Name</label><input id="pName" required>
+              <label>Age</label><input id="pAge" type="number" required>
+              <label>Contact</label><input id="pContact" required>
+              <label>Department</label>
+              <select id="pDept" required>
+                <option value="">--select--</option>
+                <option>General Medicine</option>
+                <option>Cardiology</option>
+                <option>Orthopedics</option>
+                <option>Pediatrics</option>
+                <option>ENT</option>
+              </select>
+              <label>Symptoms</label><input id="pSymptoms">
+              <label>Priority</label>
+              <select id="pPriority"><option>Normal</option><option>Urgent</option><option>Emergency</option></select>
+              <div style="display:flex;gap:8px">
+                <button class="btnPrimary" type="submit">Add to Queue</button>
+                <button class="btn" type="button" id="opdClear">Clear Form</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Current Queue (<span id="queueCount">0</span>)</h3>
+            <div id="queueList" style="margin-top:8px;max-height:520px;overflow:auto"></div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn" id="clearCompleted">Clear Completed</button>
+              <button class="btn" id="exportQueue">Export CSV</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Beds -->
+      <section id="bedsPage" class="page" style="display:none;margin-top:12px">
+        <div class="section">
+          <div class="panel">
+            <h3>Ward Overview</h3>
+            <div style="display:flex;gap:8px;margin-bottom:8px">
+              <div class="card" style="flex:1"><h4>General</h4><div id="genCount">0</div></div>
+              <div class="card" style="flex:1"><h4>ICU</h4><div id="icuCount">0</div></div>
+              <div class="card" style="flex:1"><h4>Private</h4><div id="privCount">0</div></div>
+              <div class="card" style="flex:1"><h4>Emergency</h4><div id="emCount">0</div></div>
+            </div>
+
+            <h4>General Ward</h4>
+            <div id="generalBeds" class="bedGrid" style="margin-bottom:12px"></div>
+
+            <h4>ICU</h4><div id="icuBeds" class="bedGrid" style="margin-bottom:12px"></div>
+
+            <h4>Private</h4><div id="privateBeds" class="bedGrid" style="margin-bottom:12px"></div>
+
+            <h4>Emergency</h4><div id="emBeds" class="bedGrid" style="margin-bottom:12px"></div>
+          </div>
+
+          <div class="panel">
+            <h3>Bed Operations</h3>
+            <p style="color:var(--muted);font-size:0.95rem">Click an occupied bed to discharge (admissions updated). Available beds cannot be freed here — use Admissions.</p>
+            <div style="margin-top:12px">
+              <button class="btnPrimary" id="refreshBeds">Refresh View</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admissions -->
+      <section id="admissionPage" class="page" style="display:none;margin-top:12px">
+        <div class="section">
+          <div class="panel">
+            <h3>Admit Patient</h3>
+            <form id="admitForm">
+              <label>Patient Name</label><input id="adName" required>
+              <label>Age</label><input id="adAge" type="number" required>
+              <label>Contact</label><input id="adContact" required>
+              <label>Diagnosis</label><input id="adDiag" required>
+              <label>Ward</label>
+              <select id="adWard" onchange="populateBedsForAdmission()" required>
+                <option value="">--select ward--</option>
+                <option value="general">General</option>
+                <option value="icu">ICU</option>
+                <option value="private">Private</option>
+                <option value="emergency">Emergency</option>
+              </select>
+              <label>Bed</label>
+              <select id="adBed" required></select>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btnPrimary" type="submit">Admit</button>
+                <button class="btn" type="button" id="adClear">Clear</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Current Admissions</h3>
+            <div id="admissionsList" style="max-height:520px;overflow:auto;margin-top:8px"></div>
+            <div style="margin-top:8px"><button class="btn" id="dischargeSelected">Discharge Selected (simulate)</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Billing -->
+      <section id="billingPage" class="page" style="display:none;margin-top:12px">
+        <div class="section">
+          <div class="panel">
+            <h3>Create Bill</h3>
+            <label>Admission ID or Patient Name</label><input id="billAdmission">
+            <label>Items (format: name:price, comma separated)</label><input id="billItems" placeholder="Paracetamol:50, Xray:200">
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btnPrimary" id="createBill">Generate Bill</button>
+              <button class="btn" id="clearBill">Clear</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Last Bills</h3>
+            <div id="billsList" style="max-height:520px;overflow:auto;margin-top:8px"></div>
+            <div style="margin-top:8px"><button class="btn" id="downloadLast">Download Last Invoice (PDF)</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Appointments -->
+      <section id="appointmentsPage" class="page" style="display:none;margin-top:12px">
+        <div class="section">
+          <div class="panel">
+            <h3>All Appointments</h3>
+            <div id="appointmentsList" style="max-height:520px;overflow:auto;margin-top:8px"></div>
+          </div>
+
+          <div class="panel">
+            <h3>Appointment Actions</h3>
+            <p style="color:var(--muted);font-size:0.95rem">Manage appointments here.</p>
+            <button class="btnPrimary" id="refreshAppointments">Refresh</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reports -->
+      <section id="reportsPage" class="page" style="display:none;margin-top:12px">
+        <div class="section">
+          <div class="panel">
+            <h3>Daily Summary</h3>
+            <div id="dailySummary" style="margin-top:8px"></div>
+            <div style="margin-top:12px">
+              <button class="btnPrimary" id="exportReport">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Admissions Chart</h3>
+            <canvas id="admissionsChart" height="240"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+/* ------------------------
+  Reception Page Script
+   - localStorage key: hms_prototype_v2
+   - expects index.html to set localStorage 'currentUser'
+-------------------------*/
+
+const STORE_KEY = 'hms_prototype_v2';
+
+// Basic demo users (index.html handles login)
+const demoUsers = [
+  { role:'reception', user:'reception', pass:'r123', name:'Front Desk' },
+  { role:'doctor', user:'doctor', pass:'d123', name:'Dr. Smith' },
+  { role:'patient', user:'patient', pass:'p123', name:'John Doe' }
+];
+
+// Default state if not present
+const defaultState = {
+  queue: [], // {token,name,age,contact,dept,priority,status,time,symptoms,assignedDoctor}
+  beds: {
+    general: Array.from({length:12},(_,i)=>({id:`G${i+1}`, status:'available', patient:null, admissionId:null})),
+    icu: Array.from({length:6},(_,i)=>({id:`ICU${i+1}`, status:'available', patient:null, admissionId:null})),
+    private: Array.from({length:8},(_,i)=>({id:`P${i+1}`, status:'available', patient:null, admissionId:null})),
+    emergency: Array.from({length:4},(_,i)=>({id:`E${i+1}`, status:'available', patient:null, admissionId:null}))
+  },
+  admissions: [], // {id,name,age,contact,diagnosis,ward,bed,date,admitTime,status,dischargeTime}
+  appointments: [], // {id,patientName,dept,date,time,token,status}
+  bills: [] // {id,admissionId,items,total,date}
+};
+
+let state = loadState();
+let currentUser = loadCurrentUser();
+if(!currentUser || currentUser.role !== 'reception'){
+  // redirect to login if not receptionist
+  alert('You must be logged in as Receptionist to access this page.');
+  window.location.href = 'index.html';
+}
+
+document.getElementById('userName').textContent = currentUser.name || currentUser.user || 'Reception';
+document.getElementById('userRole').textContent = currentUser.role || 'reception';
+document.getElementById('welcomeName').textContent = currentUser.name || currentUser.user || 'Reception';
+
+function loadCurrentUser(){
+  try{
+    const raw = localStorage.getItem('currentUser');
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){return null;}
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw){ localStorage.setItem(STORE_KEY, JSON.stringify(defaultState)); return JSON.parse(JSON.stringify(defaultState)); }
+    return JSON.parse(raw);
+  }catch(e){
+    localStorage.setItem(STORE_KEY, JSON.stringify(defaultState));
+    return JSON.parse(JSON.stringify(defaultState));
+  }
+}
+function saveState(){
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+
+/* Small utilities */
+function showToast(msg){
+  const t = document.createElement('div');
+  t.textContent = msg; t.style.position='fixed'; t.style.right='20px'; t.style.bottom='20px';
+  t.style.background='rgba(15,23,42,0.95)'; t.style.color='#fff'; t.style.padding='10px 14px'; t.style.borderRadius='8px';
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+function nextToken(){
+  const allTokens = [...state.queue.map(q=>q.token), ...state.appointments.map(a=>a.token||'')];
+  let i = allTokens.length + 1;
+  let t = `TKN${String(i).padStart(4,'0')}`;
+  while(allTokens.includes(t)){ i++; t = `TKN${String(i).padStart(4,'0')}`; }
+  return t;
+}
+
+/* NAV control */
+const navButtons = document.querySelectorAll('.nav button');
+navButtons.forEach(btn => btn.addEventListener('click', e=>{
+  navButtons.forEach(b=>b.classList.remove('active')); e.currentTarget.classList.add('active');
+  const tab = e.currentTarget.dataset.tab;
+  showPage(tab);
+}));
+
+function showPage(tab){
+  // hide all pages
+  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+  // show corresponding
+  if(tab === 'dashboard'){ document.getElementById('dashboardPage').style.display = 'block'; updateDashboard(); }
+  if(tab === 'opd'){ document.getElementById('opdPage').style.display = 'block'; renderQueue(); }
+  if(tab === 'beds'){ document.getElementById('bedsPage').style.display = 'block'; renderWards(); }
+  if(tab === 'admission'){ document.getElementById('admissionPage').style.display = 'block'; renderAdmissions(); }
+  if(tab === 'appointments'){ document.getElementById('appointmentsPage').style.display = 'block'; renderAppointments(); }
+  if(tab === 'billing'){ document.getElementById('billingPage').style.display = 'block'; renderBills(); }
+  if(tab === 'reports'){ document.getElementById('reportsPage').style.display = 'block'; renderReports(); }
+}
+
+/* DASHBOARD */
+function updateDashboard(){
+  document.getElementById('statQueue').textContent = state.queue.filter(q=>q.status !== 'completed').length;
+  const bedsFlat = Object.values(state.beds).flat();
+  const avail = bedsFlat.filter(b=>b.status === 'available').length;
+  const occ = bedsFlat.filter(b=>b.status === 'occupied').length;
+  document.getElementById('statBedsAvailable').textContent = avail;
+  document.getElementById('statBedsOccupied').textContent = occ;
+  document.getElementById('statAdmissions').textContent = state.admissions.filter(a=>a.status==='admitted').length;
+  renderDeptSummary();
+  renderWardOccupancy();
+}
+
+/* DEPT summary */
+function renderDeptSummary(){
+  const container = document.getElementById('deptQueue'); container.innerHTML = '';
+  const counts = {};
+  state.queue.filter(q=>q.status !== 'completed').forEach(q => counts[q.dept] = (counts[q.dept]||0) + 1 );
+  if(Object.keys(counts).length === 0) container.innerHTML = '<div style="color:var(--muted)">No patients in queue</div>';
+  else {
+    for(const [d,c] of Object.entries(counts)){
+      const el = document.createElement('div'); el.style.marginBottom='6px';
+      el.innerHTML = `<strong>${d}</strong> — ${c} patient(s)`;
+      container.appendChild(el);
+    }
+  }
+}
+
+/* WARD OCCUPANCY */
+function renderWardOccupancy(){
+  const container = document.getElementById('wardOccupancy'); container.innerHTML = '';
+  for(const [ward,beds] of Object.entries(state.beds)){
+    const occupied = beds.filter(b=>b.status==='occupied').length;
+    const pct = Math.round((occupied / beds.length) * 100);
+    const el = document.createElement('div'); el.style.marginBottom='10px';
+    el.innerHTML = `<strong>${ward.toUpperCase()}</strong> — ${occupied}/${beds.length} (${pct}%)<div style="height:10px;background:#eef2ff;border-radius:8px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#4facfe,#00f2fe)"></div></div>`;
+    container.appendChild(el);
+  }
+}
+
+/* OPD: add and render */
+const opdForm = document.getElementById('opdForm');
+opdForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('pName').value.trim();
+  const age = document.getElementById('pAge').value;
+  const contact = document.getElementById('pContact').value.trim();
+  const dept = document.getElementById('pDept').value;
+  const symptoms = document.getElementById('pSymptoms').value.trim();
+  let priority = document.getElementById('pPriority').value;
+  priority = triage(symptoms, priority);
+  const token = nextToken();
+  const patient = { token, name, age, contact, dept, priority, status:'waiting', time: new Date().toLocaleString(), symptoms, assignedDoctor: null };
+  state.queue.push(patient); saveState(); renderQueue(); updateDashboard(); opdForm.reset();
+  showToast('Added to queue: ' + token);
+});
+
+function triage(symptoms, selected){
+  if(!symptoms) return selected || 'Normal';
+  const s = symptoms.toLowerCase();
+  if(s.includes('chest')||s.includes('breath')||s.includes('unconscious')||s.includes('severe')) return 'Emergency';
+  if(s.includes('fever')||s.includes('pain')||s.includes('fracture')) return 'Urgent';
+  return selected || 'Normal';
+}
+
+function renderQueue(filter){
+  const list = document.getElementById('queueList'); list.innerHTML = '';
+  let items = state.queue.filter(q=>q.status !== 'completed');
+  if(filter) items = items.filter(q => (q.name + q.token + q.dept).toLowerCase().includes(filter.toLowerCase()));
+  document.getElementById('queueCount').textContent = items.length;
+  items.forEach(p => {
+    const row = document.createElement('div'); row.className='queueItem';
+    row.innerHTML = `<div class="queueInfo"><strong>${p.token} — ${p.name}</strong><div style="color:var(--muted);font-size:0.9rem">${p.dept} • ${p.priority} • ${p.time}</div></div>`;
+    const actions = document.createElement('div');
+    // Show assign dropdown and call/complete only to receptionist (we are receptionist)
+    const assign = document.createElement('select'); assign.style.padding='6px'; assign.style.marginRight='6px';
+    assign.innerHTML = `<option value="">Assign Doctor</option><option value="Dr. Smith">Dr. Smith</option><option value="Dr. Patel">Dr. Patel</option>`;
+    assign.value = p.assignedDoctor || '';
+    assign.onchange = ()=>{ p.assignedDoctor = assign.value; saveState(); renderQueue(); };
+    const callBtn = document.createElement('button'); callBtn.className='btn small'; callBtn.textContent='Call'; callBtn.onclick = ()=> updateQueueStatus(p.token,'in-progress');
+    const compBtn = document.createElement('button'); compBtn.className='btn small'; compBtn.style.marginLeft='6px'; compBtn.textContent='Complete'; compBtn.onclick = ()=> updateQueueStatus(p.token,'completed');
+    actions.appendChild(assign); actions.appendChild(callBtn); actions.appendChild(compBtn);
+    row.appendChild(actions);
+    list.appendChild(row);
+  });
+}
+
+function updateQueueStatus(token, newStatus){
+  const q = state.queue.find(x=>x.token === token); if(!q) return;
+  q.status = newStatus; saveState(); renderQueue(); updateDashboard();
+}
+
+/* CSV export for queue */
+document.getElementById('exportQueue').addEventListener('click', ()=>{
+  const rows = [['Token','Name','Age','Contact','Dept','Priority','Status','Time','Symptoms','AssignedDoctor']];
+  state.queue.forEach(q => rows.push([q.token,q.name,q.age,q.contact,q.dept,q.priority,q.status,q.time, `"${(q.symptoms||'').replace(/"/g,'""')}"`, q.assignedDoctor||'']));
+  const csv = rows.map(r=>r.map(cell => typeof cell === 'string' && cell.includes(',') ? `"${cell.replace(/"/g,'""')}"` : cell).join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='queue.csv'; a.click();
+});
+
+/* Clear completed */
+document.getElementById('clearCompleted').addEventListener('click', ()=>{
+  const completed = state.queue.filter(q=>q.status==='completed').length;
+  if(completed === 0){ alert('No completed items'); return;}
+  if(confirm(`Clear ${completed} completed record(s)?`)){
+    state.queue = state.queue.filter(q => q.status !== 'completed'); saveState(); renderQueue(); updateDashboard();
+  }
+});
+
+/* Beds rendering */
+function renderWards(){
+  document.getElementById('genCount').textContent = state.beds.general.filter(b=>b.status==='available').length + '/' + state.beds.general.length;
+  document.getElementById('icuCount').textContent = state.beds.icu.filter(b=>b.status==='available').length + '/' + state.beds.icu.length;
+  document.getElementById('privCount').textContent = state.beds.private.filter(b=>b.status==='available').length + '/' + state.beds.private.length;
+  document.getElementById('emCount').textContent = state.beds.emergency.filter(b=>b.status==='available').length + '/' + state.beds.emergency.length;
+
+  renderBedGrid('general','generalBeds');
+  renderBedGrid('icu','icuBeds');
+  renderBedGrid('private','privateBeds');
+  renderBedGrid('emergency','emBeds');
+
+  updateDashboard();
+}
+
+function renderBedGrid(ward, containerId){
+  const container = document.getElementById(containerId); container.innerHTML = '';
+  state.beds[ward].forEach(b => {
+    const box = document.createElement('div');
+    box.className = 'bedBox ' + (b.status || 'available');
+    box.innerHTML = `<div style="font-weight:700">${b.id}</div><div style="font-size:0.85rem;color:var(--muted)">${b.status}</div>${b.patient ? `<div style="font-size:0.85rem;margin-top:6px">${b.patient}</div>` : ''}`;
+    box.onclick = ()=> bedClicked(ward, b.id);
+    container.appendChild(box);
+  });
+}
+
+function bedClicked(ward, bedId){
+  const bed = state.beds[ward].find(b=>b.id===bedId);
+  if(!bed) return;
+  if(bed.status === 'available'){
+    alert('This bed is available. To reserve/admit use the Admission panel.');
+    return;
+  }
+  // occupied or reserved -> discharge
+  if(confirm(`Release bed ${bed.id} (current: ${bed.patient || 'N/A'})?`)){
+    const admId = bed.admissionId;
+    if(admId){
+      const adm = state.admissions.find(a=>a.id === admId);
+      if(adm){ adm.status = 'discharged'; adm.dischargeTime = new Date().toLocaleString(); }
+    }
+    bed.status = 'available'; bed.patient = null; bed.admissionId = null;
+    saveState(); renderWards(); renderAdmissions(); updateDashboard(); showToast('Bed released: ' + bedId);
+  }
+}
+
+
+
+/* Admissions */
+function populateBedsForAdmission(){
+  const ward = document.getElementById('adWard').value;
+  const sel = document.getElementById('adBed'); sel.innerHTML = '';
+  if(!ward) return;
+  const available = state.beds[ward].filter(b=>b.status==='available');
+  if(available.length === 0){ sel.innerHTML = '<option value="">No beds available</option>'; return; }
+  available.forEach(b => {
+    const opt = document.createElement('option'); opt.value = b.id; opt.textContent = b.id; sel.appendChild(opt);
+  });
+}
+
+document.getElementById('admitForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('adName').value.trim();
+  const age = document.getElementById('adAge').value;
+  const contact = document.getElementById('adContact').value.trim();
+  const diag = document.getElementById('adDiag').value.trim();
+  const ward = document.getElementById('adWard').value;
+  const bedId = document.getElementById('adBed').value;
+  if(!ward || !bedId) { alert('Select ward and bed'); return; }
+  const adm = { id:`ADM${String(state.admissions.length+1).padStart(4,'0')}`, name, age, contact, diagnosis:diag, ward, bed:bedId, date:new Date().toLocaleDateString(), admitTime:new Date().toLocaleString(), status:'admitted', dischargeTime:null };
+  state.admissions.unshift(adm);
+  const bed = state.beds[ward].find(b=>b.id===bedId);
+  bed.status = 'occupied'; bed.patient = name; bed.admissionId = adm.id;
+  saveState(); renderAdmissions(); renderWards(); updateDashboard(); showToast('Admitted ' + adm.id);
+  document.getElementById('admitForm').reset();
+});
+
+function renderAdmissions(){
+  const container = document.getElementById('admissionsList'); container.innerHTML = '';
+  state.admissions.forEach(a=>{
+    const el = document.createElement('div'); el.style.padding='8px'; el.style.borderBottom='1px solid #f1f5f9';
+    el.innerHTML = `<strong>${a.id} — ${a.name}</strong><div style="color:var(--muted)">${a.ward} • ${a.bed} • ${a.status}${a.status==='discharged' ? ' • Discharged: '+(a.dischargeTime||'') : ''}</div>`;
+    container.appendChild(el);
+  });
+}
+
+/* dischargeSelected simulates selecting and discharging — for demo it's simplified */
+document.getElementById('dischargeSelected').addEventListener('click', ()=>{
+  // find first admitted and discharge
+  const adm = state.admissions.find(a=>a.status === 'admitted');
+  if(!adm){ alert('No admitted patients to discharge'); return; }
+  if(confirm(`Discharge ${adm.name}?`)){
+    adm.status = 'discharged'; adm.dischargeTime = new Date().toLocaleString();
+    const bed = state.beds[adm.ward].find(b=>b.id === adm.bed);
+    if(bed){ bed.status = 'available'; bed.patient = null; bed.admissionId = null; }
+    saveState(); renderAdmissions(); renderWards(); updateDashboard(); showToast('Discharged ' + adm.id);
+  }
+});
+
+/* Billing */
+document.getElementById('createBill').addEventListener('click', ()=>{
+  const admission = document.getElementById('billAdmission').value.trim();
+  const itemsText = document.getElementById('billItems').value.trim();
+  if(!itemsText){ alert('Enter items'); return; }
+  const items = itemsText.split(',').map(s=>{ const p = s.split(':').map(x=>x.trim()); return {name: p[0]||'Item', price: parseFloat(p[1]||0)}; });
+  const total = items.reduce((s,i)=>s+(i.price||0),0);
+  const bill = { id:`BILL${String(state.bills.length+1).padStart(4,'0')}`, admissionId: admission, items, total, date: new Date().toLocaleString() };
+  state.bills.unshift(bill); saveState(); renderBills(); showToast('Bill created: ' + bill.id);
+});
+
+function renderBills(){
+  const container = document.getElementById('billsList'); container.innerHTML = '';
+  state.bills.forEach(b=>{
+    const el = document.createElement('div'); el.style.padding='8px'; el.style.borderBottom='1px solid #f1f5f9';
+    el.innerHTML = `<strong>${b.id}</strong><div style="color:var(--muted)">Admission: ${b.admissionId || '-'} • Total: ${b.total} • ${b.date}</div>`;
+    container.appendChild(el);
+  });
+}
+
+document.getElementById('downloadLast').addEventListener('click', ()=>{
+  const b = state.bills[0]; if(!b){ alert('No bill available'); return; }
+  const { jsPDF } = window.jspdf; const doc = new jsPDF();
+  doc.text('Hospital Invoice', 14, 20); doc.text(`Bill ID: ${b.id}`, 14, 30); doc.text(`Date: ${b.date}`, 14, 40); let y=50;
+  b.items.forEach(it=>{ doc.text(`${it.name} - ${it.price}`, 14, y); y+=8; });
+  doc.text(`Total: ${b.total}`, 14, y+8); doc.save(`${b.id}.pdf`);
+});
+
+/* Appointments */
+function renderAppointments(){
+  const list = document.getElementById('appointmentsList'); list.innerHTML = '';
+  const apps = (state.appointments || []);
+  if(apps.length === 0){ list.innerHTML = '<div class="muted">No appointments</div>'; return; }
+  apps.forEach(a => {
+    const div = document.createElement('div'); div.className = 'patientItem';
+    div.innerHTML = `<strong>${a.patientName}</strong> (${a.dept})<div class="muted">${a.date} • ${a.time} • ${a.doctor} • ${a.status || 'Scheduled'}</div>`;
+    list.appendChild(div);
+  });
+}
+
+/* Reports */
+function renderReports(){
+  document.getElementById('dailySummary').innerHTML = `<div>Queue entries: ${state.queue.length}</div><div>Appointments: ${state.appointments.length}</div><div>Admissions total: ${state.admissions.length}</div>`;
+  renderAdmissionsChart();
+}
+
+function renderAdmissionsChart(){
+  const ctx = document.getElementById('admissionsChart');
+  const counts = {};
+  state.admissions.forEach(a => {
+    const d = new Date(a.admitTime).toLocaleDateString();
+    counts[d] = (counts[d]||0) + 1;
+  });
+  const labels = Object.keys(counts);
+  const data = Object.values(counts);
+  if(window.admChart) window.admChart.destroy();
+  window.admChart = new Chart(ctx, { type:'bar', data:{ labels, datasets:[{ label:'Admissions', data, backgroundColor:'#60a5fa' }] }, options:{ responsive:true } });
+}
+
+document.getElementById('exportReport').addEventListener('click', ()=>{
+  const rows = [['Metric','Value'], ['Queue', state.queue.length], ['Admissions', state.admissions.length], ['Bills', state.bills.length]];
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='report.csv'; a.click();
+});
+
+/* Theme toggle and logout */
+document.getElementById('toggleTheme').addEventListener('click', ()=> {
+  document.body.classList.toggle('dark');
+  // store preference
+  localStorage.setItem('hms_theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+});
+document.getElementById('logout').addEventListener('click', ()=>{
+  if(confirm('Logout?')){ localStorage.removeItem('currentUser'); window.location.href='index.html'; }
+});
+
+/* Search */
+document.getElementById('globalSearch').addEventListener('input', (e)=> {
+  const v = e.target.value.trim(); if(document.getElementById('opdPage').style.display !== 'none') renderQueue(v);
+});
+
+/* QuickAdd button */
+document.getElementById('quickAddBtn').addEventListener('click', ()=> {
+  // focus OPD quick form
+  document.querySelector('[data-tab="opd"]').click();
+  document.getElementById('pName').focus();
+});
+
+/* Refresh beds */
+document.getElementById('refreshBeds').addEventListener('click', ()=> renderWards());
+
+/* Refresh appointments */
+document.getElementById('refreshAppointments').addEventListener('click', ()=> renderAppointments());
+
+/* Clear/Reset form buttons */
+document.getElementById('opdClear').addEventListener('click', ()=> document.getElementById('opdForm').reset());
+document.getElementById('adClear').addEventListener('click', ()=> document.getElementById('admitForm').reset());
+document.getElementById('clearBill').addEventListener('click', ()=> { document.getElementById('billAdmission').value=''; document.getElementById('billItems').value=''; });
+
+/* Init */
+(function init(){
+  // apply theme preference (optional)
+  const t = localStorage.getItem('hms_theme') || 'light';
+  if(t === 'dark') document.body.classList.add('dark');
+  // initial render
+  showPage('dashboard');
+  renderQueue();
+  renderWards();
+  renderAdmissions();
+  renderBills();
+  renderReports();
+})();
+
+</script>
+</body>
+</html>
